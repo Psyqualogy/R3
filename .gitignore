@@ -128,3 +128,7 @@ src/R3.Unity/Temp/*
 src/R3.Unity/UserSettings/*
 src/R3.Unity/*.sln
 src/R3.Unity/*.csproj
+
+# Unity 7 writes these beside wired fork sources; never commit (Psyqualogy fork farm rule)
+*.gen.csproj
+*.gen.props
