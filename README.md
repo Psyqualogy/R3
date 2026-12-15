@@ -1528,14 +1528,26 @@ this.OnCollisionEnterAsObservable()
 
 #### Using R3 on Unity 7
 
-On Unity 7 (confirmed with 7000.0.0a7), `Microsoft.Bcl.AsyncInterfaces`, which `Microsoft.Bcl.TimeProvider` depends on, is not available at run time. NuGetForUnity does not install it because Unity 7 provides it as a compile-time reference, but Unity 7 does not supply it to the CoreCLR-based Editor or to players. As a result, the Editor reports `Broken assembly` for `R3.dll`, `R3.Unity.dll`, and `Microsoft.Bcl.TimeProvider.dll`, R3 does not work in Play Mode, and player builds fail with `ILLink: error IL1009: Assembly reference 'Microsoft.Bcl.AsyncInterfaces' could not be resolved.` Unity 6 (confirmed with 6000.6.3f1) is not affected. See [#404](https://github.com/Cysharp/R3/issues/404) for details.
+From Unity 7.0 a22 (7000.0.0a22) user scripts compile against .NET 10, so `System.Runtime` supplies
+`TimeProvider`, `ITimer` and `IAsyncEnumerable` itself. `R3.dll` must then come from its `net8.0` build, which
+takes those types from the framework; a `netstandard2.1` build still references `Microsoft.Bcl.TimeProvider`
+and collides with the framework copy (`error CS0433: The type 'TimeProvider' exists in both ...`).
 
-To work around this, add the `Microsoft.Bcl.AsyncInterfaces.dll` that ships with the Unity Editor to your project:
+NuGetForUnity (4.5.0) picks `netstandard2.1` because its target-framework table stops there, so pin the
+framework per package in `packages.config`:
 
-1. Copy `<Unity installation>/Editor/Data/BCLExtensions/runtime/netstandard2.1/Microsoft.Bcl.AsyncInterfaces.dll` into `Assets/Plugins`. Use the file from the same Editor version that your project uses.
-2. Select the DLL in the Project window. In the Inspector, enable **Any Platform**, disable **Auto Reference**, and press **Apply**.
+```xml
+<package id="R3" version="1.3.0" manuallyInstalled="true" targetFramework="net8.0" />
+```
 
-Do not restrict the DLL to the Editor platform, otherwise player builds still fail. Remove the DLL once Unity supplies `Microsoft.Bcl.AsyncInterfaces` at run time.
+Then do not install `Microsoft.Bcl.TimeProvider` or `Microsoft.Bcl.AsyncInterfaces`: neither is referenced by
+the `net8.0` build, and the netstandard2.0 copies redefine types the framework already provides.
+
+This branch removes both from `R3.Unity.asmdef`, so `R3.Unity` targets .NET 10 only. On an Editor that still
+compiles against .NET Standard (Unity 6 confirmed with 6000.6.3f1, see [#404](https://github.com/Cysharp/R3/issues/404))
+use the upstream package, not this fork. Earlier alphas (a7 to a21) also needed
+`Microsoft.Bcl.AsyncInterfaces.dll` copied in from `<Unity installation>/Editor/Data/BCLExtensions/runtime/netstandard2.1/`
+with **Any Platform** on and **Auto Reference** off.
 
 ### Godot
 
